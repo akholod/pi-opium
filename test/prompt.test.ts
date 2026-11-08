@@ -24,6 +24,32 @@ test('roster lists reviewer and tester; senior is not a code reviewer', () => {
   assert.doesNotMatch(senior, /code reviewer/i);
 });
 
+test('tests in delegated work go to tester, not fixer', () => {
+  const prompt = buildOrchestratorPrompt();
+  const fixer = prompt.match(/^fixer\n[\s\S]*?(?=\n\n)/m)?.[0] ?? '';
+  assert.match(fixer, /never writes or edits tests \(tester does\)/);
+  assert.match(prompt, /launch a tester lane in parallel with it/);
+  assert.match(prompt, /tester writes them, by default in parallel with fixer/);
+  assert.match(prompt, /Default: launch tester in parallel with fixer/);
+  assert.doesNotMatch(prompt, /the implementing lane adds or updates/);
+  const fixerUrl = new URL('../agents/fixer.md', import.meta.url);
+  const fixerAgent = readFileSync(fixerUrl, 'utf8');
+  assert.match(fixerAgent, /Do not write or edit tests/);
+  const testerUrl = new URL('../agents/tester.md', import.meta.url);
+  const testerAgent = readFileSync(testerUrl, 'utf8');
+  assert.match(testerAgent, /breaks only in a scratch copy/);
+});
+
+test('a multi-file feature reaches fixer with an implementation plan', () => {
+  const prompt = buildOrchestratorPrompt();
+  assert.match(prompt, /fixer executes a plan, it does not make one/);
+  assert.match(prompt, /get the plan from senior first/);
+  assert.match(prompt, /Implementation plan for fixer, required when/);
+  assert.match(prompt, /the task is not ready for fixer/);
+  const senior = prompt.match(/^senior\n[\s\S]*?(?=\n\n)/m)?.[0] ?? '';
+  assert.match(senior, /an implementation plan for a multi-file feature/);
+});
+
 test('custom agents are listed after the built-ins', () => {
   const prompt = buildOrchestratorPrompt({
     available: ['scout', 'linter'],

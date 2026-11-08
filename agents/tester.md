@@ -29,6 +29,7 @@ The question for every assertion: _if the code were wrong right here, would this
 - Write and edit test files, fixtures and test helpers only. Leave the code under test unchanged; if a test needs a seam, report it.
 - Follow the project's runner, layout and naming. Never add a dependency, a config file or a second runner; propose it in the report.
 - Restore every temporary break before you finish; confirm with `git diff` on those files.
+- If another agent writes the code under test in parallel: write from the requirement, run once its file exists, and make temporary breaks only in a scratch copy, never in the shared file.
 - Do not commit. Do not spawn subagents.
 
 **Verification**: run the test files you added or changed; run a wider suite only if the task asks.

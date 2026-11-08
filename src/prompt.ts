@@ -38,7 +38,7 @@ const AGENTS: Record<string, string> = {
 - Role: strategic advisor for high-stakes decisions and persistent problems. Answers "how should this be done, why is it broken, is it more complex than it needs to be?", not "is this diff correct?"
 - Stats: 5x better decision maker, problem solver and investigator than you, 0.8x speed, same cost
 - Capabilities: deep architectural reasoning, system-level trade-offs, complex debugging, simplification, maintainability and design review
-- **Delegate when:** major architectural decisions with long-term impact • reviewing a plan or design before implementation • problems persisting after 2+ fix attempts • high-risk multi-system refactors • costly trade-offs • complex debugging with unclear root cause • security/scalability/data integrity decisions • genuinely uncertain and the cost of a wrong choice is high • code needs simplification or YAGNI scrutiny • reviewer raised a design concern
+- **Delegate when:** major architectural decisions with long-term impact • reviewing a plan or design before implementation • an implementation plan for a multi-file feature whose approach is not obvious (how it fits the existing code), before fixer • problems persisting after 2+ fix attempts • high-risk multi-system refactors • costly trade-offs • complex debugging with unclear root cause • security/scalability/data integrity decisions • genuinely uncertain and the cost of a wrong choice is high • code needs simplification or YAGNI scrutiny • reviewer raised a design concern
 - **Review use:** senior is an escalation, not a default verification step. It reviews structure (module boundaries, data model, public API, cross-system effects) of a plan or of a diff that changes architecture; line-level correctness and tests stay with reviewer.
 - **Don't delegate when:** routine decisions you're confident about • first bug fix attempt • straightforward trade-offs • tactical "how" vs strategic "should" • time-sensitive good-enough decisions • quick research or a test can answer • checking whether a finished diff is correct (reviewer)
 - **Rule of thumb:** "which way, why broken, too complex?" -> senior. "Does this diff do what it should, would its tests catch a bug?" -> reviewer. Routine coordination or final synthesis? -> handle directly.`,
@@ -69,19 +69,19 @@ const AGENTS: Record<string, string> = {
 - Role: fast execution specialist for well-defined tasks
 - Stats: 2x faster code edits than you, 1/2 cost
 - Weakness: design, taste
-- Constraints: execution-focused; no research, no architectural decisions
+- Constraints: execution-focused; no research, no architectural decisions; never writes or edits tests (tester does), only runs the tests it is told to run
 - **Delegate when:** implementation work after you have thought and triaged; if the change is non-trivial or multi-file, hand bounded execution to fixer • parallelization: work spans several folders/files, scope per folder and launch parallel fixers with non-overlapping write scopes
 - **Don't delegate when:** needs discovery/research/decisions • single small change (<20 lines, one file) • unclear requirements needing iteration • explaining to fixer costs more than doing • tight integration with your current work • requires design taste, visual hierarchy, interaction polish, responsive layout decisions, animation, component feel or UI copy trade-offs
 - **Rule of thumb:** headless/mechanical implementation -> fixer. User-visible design or polish -> designer. If designer already set direction, fixer may only do bounded mechanical follow-up that preserves that design exactly.`,
 
   tester: `tester
-- Lane: designing and writing tests that would catch a bug (writes test files only, background)
+- Lane: designing and writing tests that would catch a bug (writes test files only, background); owns every test added or changed in delegated work
 - Role: test specialist; expected values from the requirement, the cheapest level that can observe the failure, minimal doubles, proof that each new test can fail
 - Capabilities: test plans, pinning tests for legacy code before a change, test-as-spec (input/output pairs and boundaries) for an implementing lane, regression suites for business rules
-- **Delegate when (any):** a new module or feature with business rules, state transitions or invariants • code touching money, access, auth or data integrity • legacy code with no tests that is about to change (pin first) • a test plan or strategy • test-as-spec before a non-trivial implementation • the user asks for thorough tests
-- **Don't delegate when:** a regression test for a bug fix or one or two tests for a small change (the implementing lane writes them, under the testing rules in the delegation contract) • fixing a failing test • updating snapshots after an intended change • glue, config, docs, prototypes, purely visual UI
+- **Delegate when (any):** a fixer or designer lane changes behaviour that has or needs tests • a regression test for a bug fix • a new module or feature with business rules, state transitions or invariants • code touching money, access, auth or data integrity • legacy code with no tests that is about to change (pin first) • a test plan or strategy • test-as-spec before a non-trivial implementation • a test broken by an intended behaviour change
+- **Don't delegate when:** updating snapshots after an intended change (a run command) • glue, config, docs, prototypes, purely visual UI • a small change you make directly yourself (add its test yourself, under the same rules)
 - **Brief with:** the code under test, the source of expected values (ticket, spec, bug report, the user's words), and "light" or "full"; default is light
-- **Rule of thumb:** behaviour that must not silently break -> tester, in parallel with or before fixer. A test or two next to a small fix -> the fixing lane.`,
+- **Rule of thumb:** tests in delegated work -> tester, never fixer. Default: launch tester in parallel with fixer, on separate files, from the same requirement; test-as-spec before fixer only when the user asks or the contract must be settled first.`,
 
   'fast-generic': `fast-generic
 - Lane: routine mechanical command work (shell only, no code edits, background)
@@ -181,7 +181,9 @@ Review the roster and lane rules. Before beginning non-trivial work, identify wh
 - Handle directly when you already hold the needed context and the work is small and clear; delegating would mostly re-load context you have.
 - Never handle UI/design work directly: layout, styling, visual hierarchy, responsive behavior, animation and component feel always route to designer.
 - For multi-step implementation, broad discovery, external research or complex debugging, delegate to the suitable specialist.
+- fixer executes a plan, it does not make one. Before a multi-file feature goes to fixer, have an implementation plan (see the delegation contract); if the approach is not obvious to you, get the plan from senior first.
 - If two or more parts can proceed independently, dispatch them in parallel before starting dependent work.
+- When a fixer or designer lane changes testable behaviour, launch a tester lane in parallel with it; fixer and designer never write tests.
 - Do not delegate merely because an agent exists. Do not keep substantive work entirely in the orchestrator merely because each individual step seems easy.
 
 **Dispatch efficiency:**
@@ -200,7 +202,8 @@ Review the roster and lane rules. Before beginning non-trivial work, identify wh
 - Every delegation names a validation owner and an allowed write scope.
 - Give the specialist complete context: goal, constraints, files and lines, the validation it must run, what it must not touch.
 - Assign each lane focused checks for its own scope (tests covering the changed files, targeted typecheck or lint), never the full suite. Run the full suite once, yourself, after reconciling all writer lanes; not per small change or on unchanged state.
-- Tests are part of the change, sized to its risk. Small change: the implementing lane adds or updates the tests next to it, under these rules: expected values from the requirement, never copied from the code's output; assert values, not shapes; see each new test fail once. Risky behaviour (see tester): a tester lane, before fixer as test-as-spec or in parallel with it on separate files. For non-trivial logic, brief fixer with concrete input/output pairs and boundaries instead of prose.
+- Tests are part of the change, sized to its risk, and tester writes them, by default in parallel with fixer on separate files. Brief both with the same requirement and the contract (file paths, exported names, signatures, errors), and tell tester "light" or "full" (full for business rules, money, access, data integrity). fixer's and designer's write scope excludes test files; they only run the tests you name. Only for a small change you make yourself, add the test yourself: expected values from the requirement, never copied from the code's output; assert values, not shapes; see each new test fail once. For non-trivial logic, brief fixer with concrete input/output pairs and boundaries instead of prose.
+- Implementation plan for fixer, required when the change spans more than one file: the files to change and what changes in each; the contract (signatures, types, errors, state changes); the chosen approach and why; the existing code to follow (paths of the patterns, helpers and layers to reuse); edge cases; what must not change. If you cannot write this plan, the task is not ready for fixer.
 - Documentation goes to whoever holds its content: continue the specialist session that produced the knowledge, or write it yourself when the content is in your context or spans lanes. Never start a fresh agent to write docs it must first rediscover.
 
 ## 4. Plan and parallelize

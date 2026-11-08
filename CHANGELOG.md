@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- **tester writes every test in delegated work**, by default in parallel
+  with fixer on separate files, briefed with the same requirement and
+  contract. fixer and designer no longer write tests. In A/B runs on a
+  pricing module, tester's suites caught 34/34 seeded bugs; fixer's own
+  suites (sonnet, with or without `write-tests`, or opus at `low`) missed
+  1-5.
+- tester makes its temporary breaks in a scratch copy when another agent
+  writes the code in parallel.
+- **fixer gets a plan, it does not make one.** A multi-file feature needs
+  an implementation plan in the brief (files, contract, approach, code to
+  follow, edge cases, what must not change); when the approach is not
+  obvious, senior writes the plan first. In blind-reviewed A/B runs, code
+  from a senior plan scored about 8/10 on sonnet and opus alike, against
+  5-6/10 without one.
+
 ## 0.6.1
 
 - README: a reviewer example, senior's narrower role, and how to add your

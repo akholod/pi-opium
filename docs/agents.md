@@ -35,6 +35,7 @@ edit your files. Background, `medium`, 30 minutes.
 
 **tester** writes tests that would catch a bug, sized to the risk of the
 change: the test is a spec of the behavior, not a copy of the code. It
+writes every test in delegated work, usually in parallel with fixer. It
 edits test files and runs them. Background, `high`, 1 hour.
 
 tester and reviewer ship with the bundled `write-tests` and
@@ -48,9 +49,10 @@ hierarchy, motion, responsive behavior. It edits files. Weak at copy, so
 the lead reviews the wording afterwards. Background, `medium`, 2 hours.
 
 **fixer** writes code for a task that is already decided: clear scope,
-files and checks given. Several fixers can work in parallel on separate
-files. It edits files and runs the checks it was told to. Background,
-`medium`, 2 hours.
+files and checks given. A multi-file feature reaches it with an
+implementation plan, from the lead or from senior. Several fixers can work
+in parallel on separate files. It edits code, not tests, and runs the
+checks it was told to. Background, `medium`, 2 hours.
 
 **fast-generic** does routine command work: `git status` and `diff`,
 commits, pushes, tests, lint, builds. It does not edit code. Background,
