@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.2
 
 - **tester writes every test in delegated work**, by default in parallel
   with fixer on separate files, briefed with the same requirement and
