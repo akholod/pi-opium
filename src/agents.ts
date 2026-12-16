@@ -36,6 +36,8 @@ export interface AgentDefinition {
   wrapUpMs?: number;
   idleTimeoutMs?: number;
   toolTimeoutMs?: number;
+  // most runs of this agent active at once; undefined = no limit
+  maxConcurrent?: number;
   background: boolean;
   advertise: boolean;
   contextFiles: boolean;
@@ -53,6 +55,7 @@ export interface AgentOverride {
   wrapUpMs?: number;
   idleTimeoutMs?: number;
   toolTimeoutMs?: number;
+  maxConcurrent?: number;
   background?: boolean;
   permissionAsks?: PermissionAsks;
   gitGuard?: boolean;
@@ -351,6 +354,9 @@ const withOverride = (
   if (override.toolTimeoutMs !== undefined) {
     merged.toolTimeoutMs = override.toolTimeoutMs;
   }
+  if (override.maxConcurrent !== undefined) {
+    merged.maxConcurrent = override.maxConcurrent;
+  }
   if (override.background !== undefined) {
     merged.background = override.background;
   }
@@ -469,6 +475,7 @@ const OVERRIDE_KEYS = [
   'wrapUpMs',
   'idleTimeoutMs',
   'toolTimeoutMs',
+  'maxConcurrent',
   'background',
   'permissionAsks',
   'gitGuard',
@@ -512,6 +519,12 @@ export const parseOverride = (
         key === 'toolTimeoutMs'
       ) {
         out[key] = parsePositive(key, field);
+      } else if (key === 'maxConcurrent') {
+        const n = parsePositive(key, field);
+        if (!Number.isInteger(n)) {
+          throw new Error('maxConcurrent must be a positive integer');
+        }
+        out.maxConcurrent = n;
       } else if (key === 'background' || key === 'gitGuard') {
         out[key] = parseBoolean(key, field);
       } else if (key === 'permissionAsks') {

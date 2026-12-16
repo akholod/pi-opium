@@ -104,6 +104,7 @@ thinking inherited, no timeouts, `background` false, `permissionAsks`
 | `idleTimeoutMs`  | positive number (ms), stop after this long with no events |
 | `wrapUpMs`       | positive number (ms), grace to answer after `timeoutMs`   |
 | `toolTimeoutMs`  | positive number                                           |
+| `maxConcurrent`  | positive integer, most active runs at once (default none) |
 | `background`     | `true` / `false`                                          |
 | `permissionAsks` | `forward` or `deny`                                       |
 | `gitGuard`       | `true` / `false`                                          |
@@ -111,6 +112,11 @@ thinking inherited, no timeouts, `background` false, `permissionAsks`
 | `mcpServers`     | list of MCP server names                                  |
 | `extensions`     | list of Pi package names to load into the agent           |
 | `extraTools`     | list of tool names or `*` patterns to allow the agent     |
+
+`maxConcurrent` caps the agent's active runs in the session: a spawn or
+revive past it is refused with a hint (wait, `agent_message` the running
+one, or gather facts with scouts first). The shipped defaults set it to 1
+for senior.
 
 `mcpServers` gives an agent MCP servers, for example servers added with
 `pi mcp add`. It replaces any `mcp:<server>` entries in the agent's `.md`

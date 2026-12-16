@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **`maxConcurrent` per agent** in `opium.json`: a spawn or revive past
+  the limit is refused with a hint to wait, message the running run, or
+  gather facts with scouts first. senior ships with `maxConcurrent: 1`
+  and the prompt tells the orchestrator to fan out scouts and give one
+  senior the combined findings, instead of spawning several seniors for
+  an audit.
+
 ## 0.6.2
 
 - **tester writes every test in delegated work**, by default in parallel

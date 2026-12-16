@@ -264,6 +264,7 @@ test('every override field applies over the built-in fallbacks', () => {
         wrapUpMs: 333,
         idleTimeoutMs: 444,
         toolTimeoutMs: 222,
+        maxConcurrent: 1,
         background: true,
         permissionAsks: 'deny',
         gitGuard: false,
@@ -276,6 +277,7 @@ test('every override field applies over the built-in fallbacks', () => {
   assert.equal(agent.wrapUpMs, 333);
   assert.equal(agent.idleTimeoutMs, 444);
   assert.equal(agent.toolTimeoutMs, 222);
+  assert.equal(agent.maxConcurrent, 1);
   assert.equal(agent.background, true);
   assert.equal(agent.permissionAsks, 'deny');
   assert.equal(agent.gitGuard, false);
@@ -391,6 +393,7 @@ test('parseOverride accepts the full field list', () => {
       wrapUpMs: 8,
       idleTimeoutMs: '9',
       toolTimeoutMs: '7',
+      maxConcurrent: '2',
       background: 'true',
       permissionAsks: 'deny',
       gitGuard: false,
@@ -408,6 +411,7 @@ test('parseOverride accepts the full field list', () => {
     wrapUpMs: 8,
     idleTimeoutMs: 9,
     toolTimeoutMs: 7,
+    maxConcurrent: 2,
     background: true,
     permissionAsks: 'deny',
     gitGuard: false,
@@ -425,6 +429,7 @@ test('parseOverride: an invalid value is an error and the field is ignored', () 
     wrapUpMs: 0,
     idleTimeoutMs: 'x',
     toolTimeoutMs: 'x',
+    maxConcurrent: 1.5,
     background: 'maybe',
     permissionAsks: 'ask',
     gitGuard: 3,

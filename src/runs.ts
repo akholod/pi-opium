@@ -51,7 +51,7 @@ export interface RunRecord {
 }
 
 export type RefusalCode =
-  'duplicate' | 'running' | 'no_session' | 'shutdown' | 'unknown';
+  'duplicate' | 'limit' | 'running' | 'no_session' | 'shutdown' | 'unknown';
 
 export class RunRefusal extends Error {
   readonly code: RefusalCode;
@@ -160,6 +160,7 @@ export class RunRegistry {
         );
       }
     }
+    this.assertCapacity(def);
     const id = this.newId();
     const at = this.now();
     const run: RunRecord = {
@@ -259,6 +260,7 @@ export class RunRegistry {
     if (entry && isActive(entry.run)) {
       throw new RunRefusal('running', `run ${id} is still running`);
     }
+    this.assertCapacity(def);
     if (!entry) entry = this.restore(id);
     const { run } = entry;
     const live = entry.handle?.state === 'idle' ? entry.handle : undefined;
@@ -316,6 +318,23 @@ export class RunRegistry {
     if (this.stopped) {
       throw new RunRefusal('shutdown', 'Opium is shutting down');
     }
+  }
+
+  // refuses a start that would exceed the agent's maxConcurrent
+  private assertCapacity(def: AgentDefinition): void {
+    const max = def.maxConcurrent;
+    if (max === undefined) return;
+    const active = [...this.entries.values()]
+      .map((entry) => entry.run)
+      .filter((run) => run.agent === def.name && isActive(run));
+    if (active.length < max) return;
+    throw new RunRefusal(
+      'limit',
+      `${def.name} allows ${max} active run(s) at once and ` +
+        `${active.map((run) => run.id).join(', ')} is running; wait for its ` +
+        'result, send it more context with agent_message, or gather facts ' +
+        'with parallel scouts first and give one run the combined findings',
+    );
   }
 
   private metaPath(id: string): string {

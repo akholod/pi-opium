@@ -246,6 +246,44 @@ test('revive refused while running', async () => {
   h.handles[0]?.release();
 });
 
+test('maxConcurrent: a second active run of the agent is refused', async () => {
+  const h = setup({ manual: true });
+  const senior = { ...def('senior'), maxConcurrent: 1 } as AgentDefinition;
+  const first = h.reg.spawn(senior, 'audit a', bg);
+  await tick();
+  const limited = (e: unknown): boolean =>
+    e instanceof RunRefusal &&
+    e.code === 'limit' &&
+    e.message.includes('r-1 is running') &&
+    e.message.includes('scouts');
+  assert.throws(() => h.reg.spawn(senior, 'audit b', bg), limited);
+  // other agents are not limited by it
+  h.reg.spawn(def('scout'), 'find a', bg);
+  h.reg.spawn(def('scout'), 'find b', bg);
+  await tick();
+  // after the first run ends, one more starts
+  h.handles[0]?.release();
+  await first.done;
+  const second = h.reg.spawn(senior, 'audit b', bg);
+  await tick();
+  // reviving the finished first run while the second is active is refused
+  assert.throws(
+    () => h.reg.revive('r-1', 'more', senior),
+    (e) =>
+      e instanceof RunRefusal &&
+      e.code === 'limit' &&
+      e.message.includes('r-4 is running'),
+  );
+  assert.equal(h.reg.get('r-1')?.generation, 1);
+  h.handles[3]?.release();
+  await second.done;
+  const revived = h.reg.revive('r-1', 'more', senior);
+  assert.equal(h.reg.get('r-1')?.generation, 2);
+  await tick();
+  for (const handle of h.handles) handle.release();
+  await revived.done;
+});
+
 test('revive after eviction and after restart resumes the transcript', async () => {
   const h = setup({ max: 1 });
   await h.reg.spawn(def(), 'a', bg).done;
