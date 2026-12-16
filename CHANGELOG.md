@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.3
 
 - **`maxConcurrent` per agent** in `opium.json`: a spawn or revive past
   the limit is refused with a hint to wait, message the running run, or
